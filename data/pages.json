@@ -1,0 +1,30 @@
+[
+  {
+    "num": 1,
+    "title": "Portada — Temporada 1: El umbral del T'zum",
+    "universe": "U-FoxLady (T1)",
+    "date": "2026-12-30",
+    "image": "https://placehold.co/900x1300/121218/f5f5f5?text=Fox+Lady+Pag+001"
+  },
+  {
+    "num": 2,
+    "title": "Ginger Toly y el Compuesto A",
+    "universe": "U-FoxLady (T1)",
+    "date": "2026-12-30",
+    "image": "https://placehold.co/900x1300/16141f/f5f5f5?text=Fox+Lady+Pag+002"
+  },
+  {
+    "num": 3,
+    "title": "Especial: Drusila en Mask of Darkness",
+    "universe": "U-Dampira",
+    "date": "2026-12-30",
+    "image": "https://placehold.co/900x1300/1b1014/f5f5f5?text=Dampira+Pag+003"
+  },
+  {
+    "num": 4,
+    "title": "Altar del Demiurgo y los Karjums",
+    "universe": "U-Kelpites",
+    "date": "2026-12-30",
+    "image": "https://placehold.co/900x1300/0f1d24/f5f5f5?text=Kelpites+Pag+004"
+  }
+]
