@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fox Lady Multiverse — Visor</title>
+  <style>
+    :root {
+      --bg: #0c0d12;
+      --panel: #151722;
+      --ink: #eef0f7;
+      --muted: #9aa2bd;
+      --accent: #e04f5f;
+      --border: #262a3d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 800; letter-spacing: 0.4px; font-size: 1.1rem; }
+    .brand span { color: var(--accent); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin: 16px auto;
+      padding: 0 12px;
+    }
+    button, select {
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled), select:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .meta {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 10px;
+      padding: 0 12px;
+    }
+    .meta strong { color: var(--ink); }
+    .stage {
+      display: flex;
+      justify-content: center;
+      padding: 0 12px 24px;
+    }
+    .page-img {
+      max-width: min(920px, 100%);
+      width: auto;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: zoom-in;
+      background: #050508;
+    }
+    .page-img.zoomed {
+      max-width: none;
+      width: 1400px;
+      cursor: zoom-out;
+    }
+    .comments-box {
+      max-width: 920px;
+      margin: 0 auto 48px;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .comments-box h2 { margin: 0 0 8px; font-size: 1rem; }
+    .hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">FOX LADY <span>MULTIVERSE</span></div>
+    <div>
+      <label for="universeFilter" style="color:var(--muted);font-size:0.88rem;margin-right:6px;">Universo:</label>
+      <select id="universeFilter">
+        <option value="ALL">Todos</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="controls" aria-label="Navegación de páginas">
+    <button id="btnFirst">« Primera</button>
+    <button id="btnPrev">‹ Anterior</button>
+    <select id="pageSelect" aria-label="Ir a página"></select>
+    <button id="btnNext">Siguiente ›</button>
+    <button id="btnLast">Última »</button>
+  </nav>
+
+  <div class="meta" id="pageMeta">Cargando índice...</div>
+
+  <main class="stage">
+    <img id="comicPage" class="page-img" alt="Página del cómic" />
+  </main>
+
+  <section class="comments-box" id="commentsSection">
+    <h2>Comentarios de la página</h2>
+    <p class="hint">
+      Para activar hilos por página gratis, genera tu script en <strong>giscus.app</strong> con este repo y pégalo aquí.
+    </p>
+    <div id="giscusContainer"></div>
+  </section>
+
+  <script>
+    let allPages = [];
+    let filteredPages = [];
+    let currentIndex = 0;
+
+    const elImg = document.getElementById("comicPage");
+    const elMeta = document.getElementById("pageMeta");
+    const elSelect = document.getElementById("pageSelect");
+    const elUniverse = document.getElementById("universeFilter");
+    const btnFirst = document.getElementById("btnFirst");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnLast = document.getElementById("btnLast");
+
+    function getQueryPageNum() {
+      const params = new URLSearchParams(window.location.search);
+      const p = Number(params.get("p"));
+      return Number.isFinite(p) && p > 0 ? p : null;
+    }
+
+    function setQueryPageNum(num) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("p", num);
+      window.history.replaceState({}, "", url);
+    }
+
+    function populateUniverses() {
+      const universes = [...new Set(allPages.map(p => p.universe))];
+      universes.forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u;
+        opt.textContent = u;
+        elUniverse.appendChild(opt);
+      });
+    }
+
+    function rebuildPageSelect() {
+      elSelect.innerHTML = "";
+      filteredPages.forEach((p, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `Pág. ${p.num} — ${p.universe}`;
+        elSelect.appendChild(opt);
+      });
+    }
+
+    function render() {
+      if (!filteredPages.length) {
+        elMeta.textContent = "No hay páginas en este universo.";
+        elImg.removeAttribute("src");
+        return;
+      }
+      const page = filteredPages[currentIndex];
+      elImg.classList.remove("zoomed");
+      elImg.src = page.image;
+      elImg.alt = `${page.title} (Página ${page.num})`;
+      elMeta.innerHTML = `<strong>Página ${page.num}</strong> · ${page.universe} · ${page.title} (${page.date})`;
+      elSelect.value = currentIndex;
+
+      btnFirst.disabled = currentIndex === 0;
+      btnPrev.disabled = currentIndex === 0;
+      btnNext.disabled = currentIndex === filteredPages.length - 1;
+      btnLast.disabled = currentIndex === filteredPages.length - 1;
+
+      setQueryPageNum(page.num);
+    }
+
+    function goToIndex(idx) {
+      if (idx < 0 || idx >= filteredPages.length) return;
+      currentIndex = idx;
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    elUniverse.addEventListener("change", () => {
+      const val = elUniverse.value;
+      filteredPages = val === "ALL" ? [...allPages] : allPages.filter(p => p.universe === val);
+      currentIndex = filteredPages.length - 1; // Última del universo
+      rebuildPageSelect();
+      render();
+    });
+
+    elSelect.addEventListener("change", () => goToIndex(Number(elSelect.value)));
+    btnFirst.addEventListener("click", () => goToIndex(0));
+    btnPrev.addEventListener("click", () => goToIndex(currentIndex - 1));
+    btnNext.addEventListener("click", () => goToIndex(currentIndex + 1));
+    btnLast.addEventListener("click", () => goToIndex(filteredPages.length - 1));
+
+    elImg.addEventListener("click", () => elImg.classList.toggle("zoomed"));
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") goToIndex(currentIndex - 1);
+      if (e.key === "ArrowRight") goToIndex(currentIndex + 1);
+    });
+
+    async function init() {
+      const res = await fetch("data/pages.json");
+      allPages = await res.json();
+      allPages.sort((a, b) => a.num - b.num);
+      filteredPages = [...allPages];
+
+      populateUniverses();
+      rebuildPageSelect();
+
+      const requestedNum = getQueryPageNum();
+      if (requestedNum) {
+        const foundIdx = filteredPages.findIndex(p => p.num === requestedNum);
+        currentIndex = foundIdx >= 0 ? foundIdx : filteredPages.length - 1;
+      } else {
+        // Estilo DBM: arranca en la última página publicada
+        currentIndex = filteredPages.length - 1;
+      }
+      render();
+    }
+
+    init().catch(() => {
+      elMeta.textContent = "Error al cargar data/pages.json. Revisa la ruta o usa un servidor local.";
+    });
+  </script>
+</body>
+</html>
